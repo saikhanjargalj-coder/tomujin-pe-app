@@ -21,6 +21,10 @@ service cloud.firestore {
       return isOwner() || (school() && exists(rolesDoc()) && myEmail() in get(rolesDoc()).data.teachers);
     }
     function isMe(uid) { return signedIn() && request.auth.uid == uid; }
+    // Tomujin FFP (private program): teachers, plus the students the owner listed in ffpMembers/{email}.
+    function isFfp() {
+      return isTeacher() || (school() && exists(/databases/$(database)/documents/ffpMembers/$(myEmail())));
+    }
     function shortStr(f, n) { return !(f in request.resource.data) || (request.resource.data[f] is string && request.resource.data[f].size() <= n); }
 
     // ---------- site content: everyone signed in reads, ONLY the owner writes ----------
@@ -293,6 +297,28 @@ service cloud.firestore {
               || (request.resource.data.sleep is number && request.resource.data.sleep >= 0 && request.resource.data.sleep <= 16));
         allow delete: if isOwner();
       }
+      // Tomujin FFP: one record per model lesson (n = 1..36). Only members write their own; the student and
+      // teachers read it. Tier per station, RPE and a short note only: no body measures of any kind.
+      match /ffplog/{n} {
+        allow read: if isMe(uid) || isTeacher();
+        allow create, update: if isFfp() && isMe(uid)
+          && request.resource.data.keys().hasOnly(['n', 'grp', 'tiers', 'rpe', 'note', 'at'])
+          && request.resource.data.n is int && request.resource.data.n >= 1 && request.resource.data.n <= 36
+          && string(request.resource.data.n) == n
+          && request.resource.data.grp in ['PM', 'AM']
+          && request.resource.data.tiers is map && request.resource.data.tiers.size() <= 6
+          && request.resource.data.tiers.keys().hasOnly(['A1', 'A2', 'B1', 'B2', 'C1', 'C2'])
+          && request.resource.data.tiers.get('A1', 'F') in ['F', 'D', 'P']
+          && request.resource.data.tiers.get('A2', 'F') in ['F', 'D', 'P']
+          && request.resource.data.tiers.get('B1', 'F') in ['F', 'D', 'P']
+          && request.resource.data.tiers.get('B2', 'F') in ['F', 'D', 'P']
+          && request.resource.data.tiers.get('C1', 'F') in ['F', 'D', 'P']
+          && request.resource.data.tiers.get('C2', 'F') in ['F', 'D', 'P']
+          && request.resource.data.rpe is int && request.resource.data.rpe >= 1 && request.resource.data.rpe <= 10
+          && request.resource.data.note is string && request.resource.data.note.size() <= 1000
+          && request.resource.data.at == request.time;
+        allow delete: if (school() && isMe(uid)) || isOwner();
+      }
       // "Strava connected" flag. Only the student reads it (teachers do not); only the server writes it.
       match /strava/{doc} {
         allow read: if isMe(uid);
@@ -397,6 +423,18 @@ service cloud.firestore {
 
     // Fitness results imported for students who have not signed up yet (doc id = school email).
     // Only the owner writes; the student reads their own once signed in; teachers read.
+    // ---------- Tomujin FFP (private program) ----------
+    // Membership list: only the owner edits it; a student can only check their own entry.
+    match /ffpMembers/{email} {
+      allow read: if isTeacher() || (school() && myEmail() == email);
+      allow write: if isOwner() && (request.resource == null || request.resource.data.keys().hasOnly(['at']));
+    }
+    // The season content (weeks, model lessons, exercise cards): members read, only the owner loads it.
+    match /ffpProgram/{id} {
+      allow read: if isFfp();
+      allow write: if isOwner();
+    }
+
     match /pending/{email} {
       allow read: if isTeacher() || (school() && myEmail() == email);
       allow write: if isOwner();
@@ -408,5 +446,6 @@ service cloud.firestore {
     match /{path=**}/results/{id}   { allow read: if isTeacher(); }
     match /{path=**}/wellbeing/{id} { allow read: if isTeacher(); }
     match /{path=**}/abs/{id}       { allow read: if isTeacher(); }
+    match /{path=**}/ffplog/{id}    { allow read: if isTeacher(); }
   }
 }

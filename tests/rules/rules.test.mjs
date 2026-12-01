@@ -491,6 +491,45 @@ await test("Y5 the comment and baseline go with the grade: owner writes, the stu
   await assertFails(getDoc(doc(stu(2), "grades/t1_90001")));                  // never another student's comment
 });
 
+await test("F1 Tomujin FFP: only listed members and teachers read the program; only the owner lists members", async () => {
+  await seed((db) => Promise.all([setDoc(doc(db, "config/roles"), { teachers: ["t1@tomujin.edu.mn"] }),
+    setDoc(doc(db, "ffpProgram/season"), { sessions: [], weeks: [] }), setDoc(doc(db, "ffpMembers/s1@tomujin.edu.mn"), { at: 1 })]));
+  await assertSucceeds(getDoc(doc(stu(1), "ffpProgram/season")));
+  await assertFails(getDoc(doc(stu(2), "ffpProgram/season")));               // school account, not a member
+  await assertFails(getDoc(doc(guest(), "ffpProgram/season")));
+  await assertFails(getDoc(doc(as("s1", "s1@tomujin.edu.mn", false), "ffpProgram/season")));   // unverified
+  await assertSucceeds(getDoc(doc(teacher(), "ffpProgram/season")));
+  await assertFails(setDoc(doc(teacher(), "ffpProgram/season"), { sessions: [] }));
+  await assertFails(setDoc(doc(stu(1), "ffpProgram/season"), { sessions: [] }));
+  await assertSucceeds(setDoc(doc(owner(), "ffpProgram/season"), { sessions: [], weeks: [] }));
+  await assertSucceeds(getDoc(doc(stu(1), "ffpMembers/s1@tomujin.edu.mn")));
+  await assertFails(getDoc(doc(stu(1), "ffpMembers/s2@tomujin.edu.mn")));    // cannot see who else is listed
+  await assertFails(setDoc(doc(stu(2), "ffpMembers/s2@tomujin.edu.mn"), { at: 1 }));   // cannot add themselves
+  await assertFails(setDoc(doc(teacher(), "ffpMembers/s2@tomujin.edu.mn"), { at: 1 }));
+  await assertFails(setDoc(doc(owner(), "ffpMembers/s2@tomujin.edu.mn"), { at: 1, name: "x" }));
+  await assertSucceeds(setDoc(doc(owner(), "ffpMembers/s2@tomujin.edu.mn"), { at: 1 }));
+  await assertSucceeds(deleteDoc(doc(owner(), "ffpMembers/s2@tomujin.edu.mn")));
+});
+await test("F2 Tomujin FFP lesson records: members save their own; no body measures; teachers read", async () => {
+  await seed((db) => Promise.all([setDoc(doc(db, "config/roles"), { teachers: ["t1@tomujin.edu.mn"] }),
+    setDoc(doc(db, "ffpMembers/s1@tomujin.edu.mn"), { at: 1 })]));
+  const L = (x = {}) => Object.assign({ n: 3, grp: "PM", tiers: { A1: "D", B2: "F" }, rpe: 6, note: "", at: serverTimestamp() }, x);
+  await assertSucceeds(setDoc(doc(stu(1), "users/s1/ffplog/3"), L()));
+  await assertSucceeds(setDoc(doc(stu(1), "users/s1/ffplog/3"), L({ rpe: 7 })));          // can correct it
+  await assertFails(setDoc(doc(stu(2), "users/s2/ffplog/3"), L()));                         // not a member
+  await assertFails(setDoc(doc(stu(1), "users/s2/ffplog/3"), L()));                         // someone else's
+  await assertFails(setDoc(doc(stu(1), "users/s1/ffplog/4"), L()));                         // id must match n
+  await assertFails(setDoc(doc(stu(1), "users/s1/ffplog/3"), L({ weight: 50 })));          // no body weight field
+  await assertFails(setDoc(doc(stu(1), "users/s1/ffplog/3"), L({ rpe: 11 })));
+  await assertFails(setDoc(doc(stu(1), "users/s1/ffplog/3"), L({ tiers: { A1: "X" } })));
+  await assertFails(setDoc(doc(stu(1), "users/s1/ffplog/3"), L({ tiers: { Z9: "F" } })));
+  await assertFails(setDoc(doc(stu(1), "users/s1/ffplog/3"), L({ grp: "EVE" })));
+  await assertFails(setDoc(doc(stu(1), "users/s1/ffplog/3"), L({ note: "а".repeat(1001) })));
+  await assertSucceeds(getDoc(doc(teacher(), "users/s1/ffplog/3")));
+  await assertFails(getDoc(doc(stu(2), "users/s1/ffplog/3")));
+  await assertFails(setDoc(doc(teacher(), "users/s1/ffplog/3"), L()));
+});
+
 await testEnv.cleanup();
 const failed = results.filter((r) => !r[0]);
 console.log(`\n${results.length - failed.length}/${results.length} passed` + (failed.length ? "\nFAILED: " + failed.map((r) => r[1]).join("; ") : ""));

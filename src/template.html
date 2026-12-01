@@ -209,6 +209,13 @@ h3{margin:0;font-weight:700;font-size:22px;text-wrap:balance;line-height:1.2;col
 p{margin:0}
 .lede{max-width:66ch;color:var(--muted);font-size:16px}
 .muted{color:var(--muted)}
+.ffp-h{font-weight:800;text-transform:uppercase;letter-spacing:-.02em;line-height:.98;color:var(--brand)}
+.ffp-weeks .chip{cursor:pointer}.ffp-weeks .chip.on{background:var(--brand);color:var(--on-brand)}.tablewrap{overflow-x:auto;max-width:100%}.ffp-weeks .chip.home{border-style:dashed}
+.ffp-next{border:2px solid var(--brand)}.ffp-t td,.ffp-t th{white-space:normal;vertical-align:top;font-size:14px}
+.ffp-say{margin:0;padding:12px 14px;background:var(--gold-soft);border-radius:12px;font-style:italic}
+.ffp-note{background:var(--teal-soft);padding:10px 12px;border-radius:12px;margin:0}.ffp-card{border-top:1px solid var(--line);padding-top:10px;display:flex;flex-direction:column;gap:6px}
+.ffp-home{display:flex;flex-direction:column;gap:8px}
+
 .btn{display:inline-flex;align-items:center;gap:8px;padding:12px 18px;border-radius:12px;font:inherit;font-weight:800;font-size:15px;cursor:pointer;text-decoration:none;border:0}
 .btn.gold{background:var(--brand);color:var(--on-brand);box-shadow:none}
 .btn.gold:hover{background:var(--brand-purple-dark)}
@@ -629,6 +636,7 @@ table.yvtot tfoot th,table.yvtot tfoot td{border-top:2px solid var(--line);font-
         <a href="#classes" data-go="classes"><b>Ангиуд</b><small>Мэдэгдэл, оноосон дасгал, файл</small></a>
         <a href="#lessons" data-go="lessons"><b>Хичээлүүд</b><small>Хичээлийн төлөвлөгөө</small></a>
         <a href="#plan" data-go="plan"><b>Миний бэлтгэл</b><small>Бэлтгэлийн төлөвлөгөө, хадгалсан дасгал</small></a>
+        <a href="#ffp" data-go="ffp" hidden><b>Tomujin FFP</b><small>Хаалттай хөтөлбөр · загвар хичээл, миний бүртгэл</small></a>
         <a href="#log" data-go="log"><b>Бэлтгэлийн тэмдэглэл</b><small>Хичээлийн дараа 1 минутад бөглөнө</small></a>
         <a href="#strava" data-go="strava"><b>Миний Strava</b><small>Гүйлт, дугуй, бэлтгэлээ харах</small></a>
         <a href="#tests" data-go="tests"><b>Үнэлгээ</b><small>Улирлын дүн, тест, ахиц</small></a>
@@ -1005,6 +1013,15 @@ table.yvtot tfoot th,table.yvtot tfoot td{border-top:2px solid var(--line);font-
     <p class="lede">Багшийн ангид чинь оноосон дасгалууд энд гарна. Хийж дуусаад "Хийж дууслаа" дараад, бэлтгэлийн тэмдэглэлээ бөглөөрэй.</p>
   </div>
   <div id="todayOut" style="display:flex;flex-direction:column;gap:14px"></div>
+</section>
+
+<section class="view" id="v-ffp" hidden aria-labelledby="ffpT">
+  <div style="display:flex;flex-direction:column;gap:8px">
+    <span class="eyebrow">Functional Fitness Program · хаалттай хөтөлбөр</span>
+    <h1 id="ffpT" class="ffp-h">TOMUJIN FFP</h1>
+    <p class="lede">2026–2027 улирлын бэлэн загвар хичээлүүд: долоо хоног бүрийн төлөвлөгөө, станц бүрийн 3 шат, гэрийн төлөвлөгөө. Хичээлийн дараа өөрийн бүртгэлээ хадгална. Зөвхөн FFP-ийн гишүүд харна.</p>
+  </div>
+  <div id="ffpOut" style="display:flex;flex-direction:column;gap:14px"></div>
 </section>
 
 <section class="view" id="v-away" hidden aria-labelledby="awT">
@@ -2137,7 +2154,7 @@ async function ensureProfile(){
   var prof={email:ME.email.toLowerCase(),name:pend.name||ME.name||ME.email.split('@')[0],classId:pend.classId||'',createdAt:Date.now()};
   await ref.set(prof).then(function(){MYPROFILE=prof;try{localStorage.removeItem('tpe-pending')}catch(e){}},function(){});
 }
-function stopSubs(){if(typeof crStop==='function')crStop();if(typeof yvStop==='function')yvStop();if(typeof absStop==='function')absStop();if(typeof stvStop==='function')stvStop();if(typeof cxStop==='function')cxStop();if(typeof PATT!=='undefined'){PATT.tabs=null;PATT.data={};PATT.url='';PATT.sheet='';PATT.yavts='';PATT.loaded=false;PATT.msg=null;PATT.err=''}unsubs.forEach(function(u){try{u()}catch(e){}});unsubs=[]}
+function stopSubs(){if(typeof crStop==='function')crStop();if(typeof yvStop==='function')yvStop();if(typeof absStop==='function')absStop();if(typeof ffpStop==='function')ffpStop();if(typeof stvStop==='function')stvStop();if(typeof cxStop==='function')cxStop();if(typeof PATT!=='undefined'){PATT.tabs=null;PATT.data={};PATT.url='';PATT.sheet='';PATT.yavts='';PATT.loaded=false;PATT.msg=null;PATT.err=''}unsubs.forEach(function(u){try{u()}catch(e){}});unsubs=[]}
 function startSubs(){
   stopSubs();if(!ME||!db)return;
   unsubs.push(db.collection('users/'+ME.uid+'/loading').onSnapshot(function(s){MYLOADS=s.docs.map(function(d){var x=d.data();x.id=d.id;return x}).sort(function(a,b){return b.at-a.at});renderLog()},null,{orderBy:['at','desc'],limit:200}));
@@ -2293,7 +2310,7 @@ async function fbInit(){
     setAuthed(!!(u&&u.emailVerified&&role));
     if(!u||!u.emailVerified){stopSubs();onPlansAuth()}
     if(u&&!u.emailVerified){renderAccount();renderLog();openVerify();return}
-    await ensureProfile();startSubs();startFbSubs();paStart();absStart();if(typeof stvStart==='function')stvStart();renderAccount();renderEditBar();renderLog();renderCoach();rerenderAll();
+    await ensureProfile();startSubs();startFbSubs();paStart();absStart();if(typeof ffpStart==='function')ffpStart();if(typeof stvStart==='function')stvStart();renderAccount();renderEditBar();renderLog();renderCoach();rerenderAll();
     [].forEach.call(document.querySelectorAll('[data-go=coach]'),function(a){a.hidden=!(role==='admin'||role==='teacher')});
     [].forEach.call(document.querySelectorAll('nav [data-go=feedback],nav [data-go=patt]'),function(a){a.hidden=role!=='admin'});absMenu();
   });
@@ -3562,12 +3579,13 @@ function menuItems(g){return [].filter.call(g.querySelectorAll('.dd a'),function
 function openMenu(g,focus,last){g.classList.remove('picked');g.classList.add('open');g.querySelector('.mt').setAttribute('aria-expanded','true');if(focus){var L=menuItems(g);if(L.length)(last?L[L.length-1]:L[0]).focus()}}
 function closeMenu(g,back){var was=g.classList.contains('open');g.classList.remove('open');g.querySelector('.mt').setAttribute('aria-expanded','false');if(back&&was)g.querySelector('.mt').focus()}
 function closeMenus(){MENUS.forEach(function(g){closeMenu(g)})}
-var VIEWS=['myclubs','today','away','strava','tests','home','how','clubs','stories','matches','table','podcast','youtube','live','wellbeing','library','learn','plan','calc','lessons','classes','log','coach','priming','guide','updates','feedback','patt','pe'];
+var VIEWS=['myclubs','today','away','strava','tests','home','how','clubs','stories','matches','table','podcast','youtube','live','wellbeing','library','learn','plan','calc','lessons','classes','log','coach','priming','guide','updates','feedback','patt','pe','ffp'];
 var PUBVIEWS=['home','how','clubs','stories','matches','table','podcast','youtube','live','priming','guide','updates','pe'];
 function show(v){if(VIEWS.indexOf(v)<0)v='home';
   if(!AUTHED&&PUBVIEWS.indexOf(v)<0){PENDING=v;v='home';if(show.ready&&window.TPE&&TPE.configured&&!TPE.user)openLogin('in')}
   if((v==='feedback'||v==='patt')&&AUTHED&&MYROLE!=='admin')v='home';
 VIEWS.forEach(function(x){$('v-'+x).hidden=x!==v});
+  if(v==='ffp'&&typeof ffpRender==='function')ffpRender();
   if(v==='patt'&&typeof renderPatt==='function')renderPatt();
   if(v==='away'&&typeof renderAway==='function')renderAway();
   if((v==='strava'||v==='log')&&typeof stvOnShow==='function')stvOnShow(v);

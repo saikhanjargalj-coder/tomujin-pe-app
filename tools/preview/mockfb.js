@@ -54,6 +54,9 @@
     /* students may tell in advance that they will miss a PE lesson (the sheet script's own setting is "mockabs") */
     s["config/absence"] = { on: true, url: "preview", cutoff: "08:30", ahead: 21, at: now };
     s["mockabs"] = { on: true, cutoff: "08:30", ahead: 21 };
+    /* Tomujin FFP: the test student is a member; the season content comes only from --ffp=<file> (never from the repo) */
+    s["ffpMembers/bat.temuulen@tomujin.edu.mn"] = { at: now };
+    if (window.__FFP_SEED) s["ffpProgram/season"] = window.__FFP_SEED;
     /* one request already waiting for the teacher: a 12C student (PE on Fridays) on the next Friday */
     var fri = td; while (new Date(fri + "T00:00:00Z").getUTCDay() !== 5) fri = new Date(Date.parse(fri + "T00:00:00Z") + 864e5).toISOString().slice(0, 10);
     s["absreq/u31218_" + fri] = { uid: "u31218", email: "student31218@tomujin.edu.mn", name: "Болд Жавхлан", cls: "12C", tab: "PE 12", date: fri, kind: "sick", reason: "Шүд өвдөөд эмчид үзүүлнэ", status: "pending", at: { _ms: now - 3600e3 } };
